@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Soul Service</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      margin:0; font-family:Arial, sans-serif; background:#0a0f1e; color:#e9f0ff;
+      display:flex; align-items:center; justify-content:center; min-height:100vh;
+    }
+    .app {
+      width:100%; max-width:560px; background:#111a38; border-radius:16px;
+      box-shadow:0 0 30px rgba(0,212,255,0.25); overflow:hidden;
+    }
+    .header { padding:16px; border-bottom:1px solid rgba(0,212,255,0.2); }
+    .title { font-size:22px; font-weight:800; color:#ff4ca2; text-shadow:0 0 12px rgba(255,76,162,0.45); }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:16px; }
+    .card {
+      background:#0e1530; border:1px solid rgba(20,241,149,0.22); border-radius:12px;
+      padding:14px; box-shadow:0 0 18px rgba(20,241,149,0.35);
+    }
+    .label { font-size:11px; text-transform:uppercase; color:#9bb0d3; margin-bottom:6px; }
+    .odd { font-size:24px; font-weight:800; color:#14f195; text-shadow:0 0 10px rgba(20,241,149,0.55); }
+    .row { display:flex; justify-content:space-between; margin-top:10px; }
+    .timeLabel { font-size:11px; text-transform:uppercase; color:#9bb0d3; }
+    .time { font-size:14px; font-weight:700; color:#b9d6ff; }
+    .controls { padding:16px; display:flex; gap:12px; }
+    .btn {
+      flex:1; padding:14px; border:none; border-radius:12px; font-weight:800;
+      background:linear-gradient(180deg, rgba(255,46,136,0.9), rgba(255,46,136,0.7));
+      color:#fff; cursor:pointer; box-shadow:0 0 22px rgba(255,46,136,0.45);
+    }
+    .btn[disabled] { opacity:.6; cursor:not-allowed }
+    .footer {
+      padding:10px 16px 16px; display:flex; justify-content:space-between;
+      font-size:12px; color:#8fa9d9; border-top:1px solid rgba(0,212,255,0.12);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header"><div class="title">Soul Service</div></div>
+
+    <div class="grid">
+      <div class="card"><div class="label">odd</div><div class="odd" id="odd1">x—</div><div class="row"><div class="timeLabel">time</div><div class="time" id="time1">—:— —</div></div></div>
+      <div class="card"><div class="label">odd</div><div class="odd" id="odd2">x—</div><div class="row"><div class="timeLabel">time</div><div class="time" id="time2">—:— —</div></div></div>
+      <div class="card"><div class="label">odd</div><div class="odd" id="odd3">x—</div><div class="row"><div class="timeLabel">time</div><div class="time" id="time3">—:— —</div></div></div>
+      <div class="card"><div class="label">odd</div><div class="odd" id="odd4">x—</div><div class="row"><div class="timeLabel">time</div><div class="time" id="time4">—:— —</div></div></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="generateBtn">Generate</button>
+    </div>
+
+    <div class="footer">
+      <span>v1.4 • Soul Service</span>
+      <span id="status">Ready</span>
+    </div>
+  </div>
+
+  <script>
+    const randFloat = (min, max, fixed = 2) => (Math.random() * (max - min) + min).toFixed(fixed);
+    const fmtTime = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+    function animateOdd(id, finalValue, callback) {
+      let current = 0.00;
+      const target = parseFloat(finalValue);
+      const step = target / 40;
+      const el = document.getElementById(id);
+      const interval = setInterval(() => {
+        current += step;
+        if (current >= target) {
+          clearInterval(interval);
+          el.textContent = `x${target.toFixed(2)}`;
+          if (callback) callback();
+        } else {
+          el.textContent = `x${current.toFixed(2)}`;
+        }
+      }, 30);
+    }
+
+    function generateSignals() {
+      const now = new Date();
+      const gaps = [3, 6, 7, 6];
+      const odds = [
+        randFloat(14, 16),
+        randFloat(13, 15),
+        randFloat(8, 10),
+        randFloat(14, 16)
+      ];
+      const times = [];
+      let t = new Date(now);
+      for (let g of gaps) {
+        t.setMinutes(t.getMinutes() + g);
+        times.push(fmtTime(t));
+      }
+      return { odds, times, gaps };
+    }
+
+    async function generateAndAnimate() {
+      const btn = document.getElementById("generateBtn");
+      btn.disabled = true;
+      const { odds, times, gaps } = generateSignals();
+
+      document.getElementById("status").textContent = `Generating • gaps: ${gaps.map(g => g + 'm').join(' • ')}`;
+
+      for (let i = 0; i < 4; i++) {
+        const oddId = `odd${i+1}`;
+        const timeId = `time${i+1}`;
+        document.getElementById(oddId).textContent = "x0.00";
+        document.getElementById(timeId).textContent = "—:— —";
+
+        await new Promise(resolve => setTimeout(() => {
+          animateOdd(oddId, odds[i], () => {
+            document.getElementById(timeId).textContent = times[i];
+            resolve();
+          });
+        }, i * 300));
+      }
+
+      setTimeout(() => {
+        document.getElementById("status").textContent = `Generated • gaps: ${gaps.map(g => g + 'm').join(' • ')}`;
+        btn.disabled = false;
+      }, 1800);
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", generateAndAnimate);
+  </script>
+</body>
+</html>
